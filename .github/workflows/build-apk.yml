@@ -50,10 +50,11 @@ jobs:
 
       - name: Build release APK
         run: |
-          # opus_flutter_android pins compileSdkVersion 33, below the
-          # project's 36 — patch it up before building.
-          sed -i 's/compileSdkVersion 33/compileSdkVersion 36/' ~/.pub-cache/hosted/pub.dev/opus_flutter_android-*/android/build.gradle
-          grep -n "compileSdkVersion" ~/.pub-cache/hosted/pub.dev/opus_flutter_android-*/android/build.gradle
+          # opus_flutter_android pins compileSdkVersion 33 (below the
+          # project's 36) and minSdkVersion 19, which the current NDK
+          # refuses (needs at least 21) — patch both up before building.
+          sed -i 's/compileSdkVersion 33/compileSdkVersion 36/; s/minSdkVersion 19/minSdkVersion 29/' ~/.pub-cache/hosted/pub.dev/opus_flutter_android-*/android/build.gradle
+          grep -n -E "compileSdkVersion|minSdkVersion" ~/.pub-cache/hosted/pub.dev/opus_flutter_android-*/android/build.gradle
           flutter build apk --release --android-skip-build-dependency-validation
 
       - name: Upload APK
