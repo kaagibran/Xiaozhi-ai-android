@@ -102,7 +102,13 @@ class OpusCodec {
     }
 
     writeString(0, 'RIFF');
-    data.setUint32(4, 0xFFFFFFFF, Endian.little);
+    // Build #1 declared both sizes unknown (0xFFFFFFFF). ExoPlayer's
+    // WAV extractor cannot handle an unknown-length data chunk from a
+    // non-seekable stream and fails the source ("(0) Source error").
+    // Declare a large finite length instead: 0x40000000 bytes of PCM
+    // is ~6 hours at 24 kHz mono 16-bit, effectively infinite for a
+    // chat session, and ExoPlayer reads it sequentially with no seek.
+    data.setUint32(4, 0x40000024, Endian.little);
     writeString(8, 'WAVE');
     writeString(12, 'fmt ');
     data.setUint32(16, 16, Endian.little);
@@ -113,7 +119,7 @@ class OpusCodec {
     data.setUint16(32, blockAlign, Endian.little);
     data.setUint16(34, bitsPerSample, Endian.little);
     writeString(36, 'data');
-    data.setUint32(40, 0xFFFFFFFF, Endian.little);
+    data.setUint32(40, 0x40000000, Endian.little);
     return buffer;
   }
 

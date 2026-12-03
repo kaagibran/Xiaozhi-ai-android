@@ -408,15 +408,17 @@ class XiaozhiClient extends ChangeNotifier {
     _setState(DeviceState.connecting);
     final wsUrl = Prefs.websocketUrl;
     final mac = await Prefs.macAddress;
-    final clientId = await Prefs.clientId;
     _helloCompleter = Completer<void>();
     try {
+      // Headers match the fork client that is proven to connect from
+      // this phone: Protocol-Version + Device-Id only. The extra
+      // Client-Id header the first build sent is not part of that
+      // proven handshake, so it is dropped.
       final channel = IOWebSocketChannel.connect(
         Uri.parse(wsUrl),
         headers: {
           'Protocol-Version': XConst.protocolVersion.toString(),
           'Device-Id': mac,
-          'Client-Id': clientId,
         },
       );
       _channel = channel;
@@ -440,10 +442,15 @@ class XiaozhiClient extends ChangeNotifier {
   }
 
   Map<String, dynamic> _helloMessage() {
+    // Hello matches the ESP32 reference shape (version + mcp only).
+    // Build #1 also sent the unproven `mcp_20260728` and `aec` feature
+    // flags; the fork client that connects fine from this phone sends
+    // neither, so they are dropped. `mcp: true` stays: it is what
+    // tells the server this client supports the camera tool.
     return {
       'type': XiaozhiMessage.typeHello,
       'version': XConst.protocolVersion,
-      'features': {'mcp': true, 'mcp_20260728': true, 'aec': false},
+      'features': {'mcp': true},
       'transport': 'websocket',
       'audio_params': const AudioParams(
         channels: 1,

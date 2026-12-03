@@ -31,5 +31,10 @@ class XConst {
   static const Duration channelTimeout = Duration(seconds: 120);
 
   /// How long to wait for the server hello after connecting.
-  static const Duration helloTimeout = Duration(seconds: 10);
+  ///
+  /// Build #1 used 10 s (the ESP32 value) and the app gave up with
+  /// "Could not reach the assistant server" while the fork client —
+  /// which waits indefinitely — connects fine from the same phone.
+  /// The server can be slow from here, so 30 s.
+  static const Duration helloTimeout = Duration(seconds: 30);
 }

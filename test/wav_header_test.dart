@@ -17,9 +17,11 @@ void main() {
     test('declares unknown length for streaming', () {
       final header = OpusCodec.wavHeader(sampleRate: 24000, channels: 1);
       final view = ByteData.view(header.buffer);
-      // RIFF chunk size and data chunk size: 0xFFFFFFFF = "unknown".
-      expect(view.getUint32(4, Endian.little), 0xFFFFFFFF);
-      expect(view.getUint32(40, Endian.little), 0xFFFFFFFF);
+      // RIFF chunk size and data chunk size: a large finite length
+      // (0x40000000 data bytes, ~6 h of 24 kHz mono PCM16), not
+      // 0xFFFFFFFF — ExoPlayer cannot stream an unknown-length WAV.
+      expect(view.getUint32(4, Endian.little), 0x40000024);
+      expect(view.getUint32(40, Endian.little), 0x40000000);
     });
 
     test('declares 24 kHz mono PCM16', () {
