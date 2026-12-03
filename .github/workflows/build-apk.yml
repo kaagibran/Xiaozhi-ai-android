@@ -1,0 +1,58 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+
+      - name: Restore binary assets
+        run: |
+          # gradle-wrapper.jar and the launcher icons are binary files,
+          # so they are not stored in the repo. Fetch them from upstream.
+          mkdir -p android/gradle/wrapper
+          curl -sL -o android/gradle/wrapper/gradle-wrapper.jar \
+            https://raw.githubusercontent.com/gradle/gradle/v9.5.0/gradle/wrapper/gradle-wrapper.jar
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            curl -sL -o android/app/src/main/res/mipmap-$d/ic_launcher.png \
+              https://raw.githubusercontent.com/flutter/flutter/main/packages/flutter_tools/templates/app/android.tmpl/app/src/main/res/mipmap-$d/ic_launcher.png
+          done
+          ls -l android/gradle/wrapper/gradle-wrapper.jar android/app/src/main/res/mipmap-*/ic_launcher.png
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build release APK
+        run: |
+          # opus_flutter_android pins compileSdkVersion 33, below the
+          # project's 36 — patch it up before building.
+          sed -i 's/compileSdkVersion 33/compileSdkVersion 36/' ~/.pub-cache/hosted/pub.dev/opus_flutter_android-*/android/build.gradle
+          grep -n "compileSdkVersion" ~/.pub-cache/hosted/pub.dev/opus_flutter_android-*/android/build.gradle
+          flutter build apk --release --android-skip-build-dependency-validation
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
