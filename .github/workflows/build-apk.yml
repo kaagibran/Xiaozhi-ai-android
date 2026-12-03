@@ -27,11 +27,17 @@ jobs:
         run: |
           # gradle-wrapper.jar and the launcher icons are binary files,
           # so they are not stored in the repo. Fetch them from upstream.
+          # Git does not track empty folders, so create the mipmap
+          # folders first — otherwise curl fails writing the files
+          # (exit code 23).
           mkdir -p android/gradle/wrapper
-          curl -sL -o android/gradle/wrapper/gradle-wrapper.jar \
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p android/app/src/main/res/mipmap-$d
+          done
+          curl -fsSL -o android/gradle/wrapper/gradle-wrapper.jar \
             https://raw.githubusercontent.com/gradle/gradle/v9.5.0/gradle/wrapper/gradle-wrapper.jar
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            curl -sL -o android/app/src/main/res/mipmap-$d/ic_launcher.png \
+            curl -fsSL -o android/app/src/main/res/mipmap-$d/ic_launcher.png \
               https://raw.githubusercontent.com/flutter/flutter/main/packages/flutter_tools/templates/app/android.tmpl/app/src/main/res/mipmap-$d/ic_launcher.png
           done
           ls -l android/gradle/wrapper/gradle-wrapper.jar android/app/src/main/res/mipmap-*/ic_launcher.png
